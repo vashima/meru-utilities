@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "GojiLens",
+  "version": "0.2.6",
+  "description": "Hover over field IDs in Atlassian automation editors to see friendly labels.",
+
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+
+  "host_permissions": [
+    "https://*.atlassian.net/jira/settings/automation*"
+  ],
+
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.atlassian.net/jira/settings/automation*"
+      ],
+      "js": ["content.js"],
+      "css": ["popup.css"],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/VT323.woff2"],
+      "matches": ["https://*.atlassian.net/*"]
+    }
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_popup": "options.html",
+    "default_title": "GojiLens"
+  },
+
+  "icons": {
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
