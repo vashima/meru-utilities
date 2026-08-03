@@ -1,0 +1,73 @@
+@inject PortalRuntimeInfo Runtime
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@(ViewData["Title"] is string t && t.Length > 0 ? t + " - " : "")Gojiscape 7: Atlassian Engineer Portal</title>
+    <link rel="icon" type="image/svg+xml" href="~/GojiScape_Favicon.svg" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+        <a class="brand" href="/">
+            <img src="~/img/gojiicon.png" alt="" asp-append-version="true" />
+            <span class="brand-text">ICCU <span class="brand-sub">Atlassian Engineer Portal</span></span>
+        </a>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <div class="userbox">
+                <span class="username">@User.Identity.Name</span>
+                @if (User.IsInRole(PortalRoles.Admin))
+                {
+                    <span class="badge badge-admin">Admin</span>
+                }
+                <form method="post" asp-page="/SignOut" class="inline-form">
+                    <button type="submit" class="btn btn-ghost btn-sm">Sign out</button>
+                </form>
+            </div>
+        }
+    </div>
+</header>
+
+@if (Runtime.DemoMode)
+{
+    <div class="demo-banner">
+        DEMO MODE &mdash; sample data, simulated sign-in. Set <code>"DemoMode": false</code> in
+        appsettings and add your Atlassian credentials to go live (see docs/DEPLOYMENT.md).
+    </div>
+}
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    var tab = ViewData["Tab"] as string ?? "";
+    <nav class="tabs">
+        <div class="tabs-inner">
+            <a href="/" class="tab @(tab == "home" ? "active" : "")">Dashboard</a>
+            @if (User.IsInRole(PortalRoles.Requester))
+            {
+                <a href="/Projects" class="tab @(tab == "projects" ? "active" : "")">Projects</a>
+                <a href="/Requests" class="tab @(tab == "requests" ? "active" : "")">Requests</a>
+            }
+            @if (User.IsInRole(PortalRoles.Admin))
+            {
+                <span class="tab-sep" aria-hidden="true"></span>
+                <a href="/Admin/Tokens" class="tab @(tab == "tokens" ? "active" : "")">Tokens &amp; Keys</a>
+                <a href="/Admin/Admins" class="tab @(tab == "admins" ? "active" : "")">Admins</a>
+                <a href="/Admin/Sandboxes" class="tab @(tab == "sandboxes" ? "active" : "")">Sandboxes</a>
+                <a href="/Admin/Diagnostics" class="tab @(tab == "diagnostics" ? "active" : "")">Diagnostics</a>
+            }
+        </div>
+    </nav>
+}
+
+<main class="container">
+    @RenderBody()
+</main>
+
+<footer class="footer">
+    <div>Gojiscape 7: Atlassian Engineer Portal &middot; internal tool &middot; signed-in access is inherited from Atlassian group assignment</div>
+</footer>
+</body>
+</html>

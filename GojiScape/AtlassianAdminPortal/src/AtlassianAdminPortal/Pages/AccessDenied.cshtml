@@ -1,0 +1,15 @@
+@page
+@model AtlassianAdminPortal.Pages.AccessDeniedModel
+@{
+    ViewData["Title"] = "Access Thwarted";
+}
+
+<div class="card" style="max-width: 520px; margin: 60px auto;">
+    <h1>Access denied</h1>
+    <p>
+        Your Atlassian account doesn't belong to a group that grants access to this area.
+        Access is inherited from Atlassian site groups - if you believe you should have it,
+        ask an Atlassian Administrator to add you to the right group, then sign out and back in.
+    </p>
+    <a class="btn" href="/">Back to dashboard</a>
+</div>

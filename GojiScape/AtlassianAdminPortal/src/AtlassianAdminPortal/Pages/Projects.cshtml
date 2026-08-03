@@ -1,0 +1,73 @@
+@page
+@model AtlassianAdminPortal.Pages.ProjectsModel
+@{
+    ViewData["Title"] = "Projects";
+    ViewData["Tab"] = "projects";
+}
+
+<h1>Projects</h1>
+<p class="page-sub">
+    Jira projects you can browse - fetched live with <em>your</em> Atlassian permissions,
+    so this list matches exactly what you'd see in Jira.
+</p>
+
+@if (Model.ErrorMessage is not null)
+{
+    <div class="alert alert-error">@Model.ErrorMessage</div>
+}
+else
+{
+    <form method="get" class="searchbar">
+        <input type="search" name="q" value="@Model.Q" placeholder="Search by name or key..." />
+        <button type="submit" class="btn">Search</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Q))
+        {
+            <a class="btn" href="/Projects">Clear</a>
+        }
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr><th>Key</th><th>Name</th><th>Type</th><th>Style</th><th>Lead</th><th></th></tr>
+            </thead>
+            <tbody>
+            @if (Model.PageData.Projects.Count == 0)
+            {
+                <tr><td colspan="6" class="muted">No projects found.</td></tr>
+            }
+            @foreach (var project in Model.PageData.Projects)
+            {
+                <tr>
+                    <td><strong>@project.Key</strong></td>
+                    <td>@project.Name</td>
+                    <td>@project.TypeKey</td>
+                    <td>@(project.Style.Length > 0 ? project.Style : "-")</td>
+                    <td>@(project.Lead.Length > 0 ? project.Lead : "-")</td>
+                    <td>
+                        @if (Model.SiteUrl.Length > 0)
+                        {
+                            <a href="@Model.SiteUrl/browse/@project.Key" target="_blank" rel="noopener">open in Jira &nearr;</a>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pager">
+        @if (Model.StartAt > 0)
+        {
+            <a class="btn btn-sm" asp-page="/Projects" asp-route-startAt="@Model.PrevStart" asp-route-q="@Model.Q">&larr; Previous</a>
+        }
+        @if (!Model.PageData.IsLast)
+        {
+            <a class="btn btn-sm btn-primary" asp-page="/Projects" asp-route-startAt="@Model.NextStart" asp-route-q="@Model.Q">Next &rarr;</a>
+        }
+        <span class="info">
+            Showing @(Model.PageData.Projects.Count == 0 ? 0 : Model.StartAt + 1)-@(Model.StartAt + Model.PageData.Projects.Count)
+            of @Model.PageData.Total
+        </span>
+    </div>
+}

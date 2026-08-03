@@ -1,0 +1,18 @@
+@page
+@model AtlassianAdminPortal.Pages.ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="card" style="max-width: 520px; margin: 60px auto;">
+    <h1>Something went wrong</h1>
+    <p class="muted">
+        The portal hit an unexpected error. It has been written to the server log
+        (Windows Event Log when running as a service).
+    </p>
+    @if (Model.ShowRequestId)
+    {
+        <p class="meta">Request ID: <code>@Model.RequestId</code></p>
+    }
+    <a class="btn" href="/">Back to dashboard</a>
+</div>

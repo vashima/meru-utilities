@@ -1,0 +1,52 @@
+@page
+@model AtlassianAdminPortal.Pages.Admin.DiagnosticsModel
+@{
+    ViewData["Title"] = "Diagnostics";
+    ViewData["Tab"] = "diagnostics";
+}
+
+<h1>Diagnostics</h1>
+<p class="page-sub">
+    Live tests against every Atlassian API the portal uses. Expand a row to inspect the raw
+    response - useful when Atlassian evolves a response shape or a setting is off.
+</p>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+        <tr><th style="width:70px;">Result</th><th style="width:280px;">Check</th><th>Details</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var result in Model.Results)
+        {
+            <tr>
+                <td>
+                    @if (result.Ok == true)
+                    { <span class="check-ok">PASS</span> }
+                    else if (result.Ok == false)
+                    { <span class="check-fail">FAIL</span> }
+                    else
+                    { <span class="check-skip">SKIP</span> }
+                </td>
+                <td>@result.Check</td>
+                <td>
+                    @result.Message
+                    @if (result.RawSample is not null)
+                    {
+                        <details>
+                            <summary>Raw response sample</summary>
+                            <pre class="raw">@result.RawSample</pre>
+                        </details>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<p class="meta">
+    Reference: API Access API (<code>/admin/api-access/v1</code>), Organizations v2 directory APIs
+    (<code>/admin/v2/orgs/&#123;orgId&#125;/directories/...</code>), Jira platform REST v3 via
+    <code>api.atlassian.com/ex/jira/&#123;cloudId&#125;</code>.
+</p>

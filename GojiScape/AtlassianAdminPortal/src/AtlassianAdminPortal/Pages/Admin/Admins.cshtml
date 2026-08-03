@@ -1,0 +1,104 @@
+@page
+@model AtlassianAdminPortal.Pages.Admin.AdminsModel
+@{
+    ViewData["Title"] = "Admins";
+    ViewData["Tab"] = "admins";
+}
+
+<h1>Admins</h1>
+<p class="page-sub">
+    Organization users and their admin levels (Organizations v2 directory API).
+    Role data is cached for 10 minutes.
+</p>
+
+@if (Model.NotConfigured)
+{
+    <div class="alert alert-warn">
+        The org API key isn't configured. Set <code>Atlassian:OrgApiKey</code> and <code>Atlassian:OrgId</code>
+        in <code>appsettings.Production.json</code>, then restart the service.
+    </div>
+}
+else if (Model.DirectoryMissing)
+{
+    <div class="alert alert-warn">
+        <code>Atlassian:DirectoryId</code> isn't configured. The Organizations v2 user APIs are
+        directory-scoped - grab the directory ID from admin.atlassian.com (it appears in the URL /
+        API examples) and add it to the config. The <a href="/Admin/Diagnostics">Diagnostics</a> page
+        will confirm when it's right.
+    </div>
+}
+else if (Model.ErrorMessage is not null)
+{
+    <div class="alert alert-error">Couldn't load users: @Model.ErrorMessage</div>
+}
+else
+{
+    <form method="get" class="searchbar">
+        <label style="display:flex;align-items:center;gap:6px;font-weight:400;">
+            <input type="checkbox" name="adminsOnly" value="true" @(Model.AdminsOnly ? "checked" : null)
+                   onchange="this.form.submit()" style="width:auto;" />
+            Show users with admin roles only
+        </label>
+        <noscript><button type="submit" class="btn btn-sm">Apply</button></noscript>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr><th>Name</th><th>Email</th><th>Account status</th><th>Admin level / roles</th></tr>
+            </thead>
+            <tbody>
+            @if (Model.Users.Count == 0)
+            {
+                <tr>
+                    <td colspan="4" class="muted">
+                        @(Model.AdminsOnly
+                            ? $"No admin-role users among the {Model.PageUserCount} users on this page - page through to scan the whole directory, or untick the filter."
+                            : "No users on this page.")
+                    </td>
+                </tr>
+            }
+            @foreach (var user in Model.Users)
+            {
+                <tr>
+                    <td>@user.Name</td>
+                    <td>@user.Email</td>
+                    <td>
+                        @if (string.Equals(user.AccountStatus, "active", StringComparison.OrdinalIgnoreCase))
+                        { <span class="badge badge-ok">active</span> }
+                        else if (user.AccountStatus.Length > 0)
+                        { <span class="badge badge-muted">@user.AccountStatus</span> }
+                        else
+                        { <span class="muted">-</span> }
+                    </td>
+                    <td>
+                        @if (!user.RolesLoaded)
+                        { <span class="muted">-</span> }
+                        else if (user.Roles.Count == 0)
+                        { <span class="badge badge-muted">Member</span> }
+                        else
+                        {
+                            foreach (var role in user.Roles)
+                            {
+                                <span class="badge @(role.Contains("admin", StringComparison.OrdinalIgnoreCase) ? "badge-admin" : "badge-muted")">@role</span>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pager">
+        <a class="btn btn-sm" href="/Admin/Admins?adminsOnly=@(Model.AdminsOnly.ToString().ToLower())">First page</a>
+        @if (Model.NextCursor is not null)
+        {
+            <a class="btn btn-sm btn-primary"
+               asp-page="/Admin/Admins"
+               asp-route-cursor="@Model.NextCursor"
+               asp-route-adminsOnly="@(Model.AdminsOnly.ToString().ToLower())">Next page &rarr;</a>
+        }
+        <span class="info">@Model.PageUserCount directory users on this page (cursor pagination).</span>
+    </div>
+}

@@ -1,0 +1,137 @@
+@page
+@model AtlassianAdminPortal.Pages.Admin.TokensModel
+@{
+    ViewData["Title"] = "Tokens & Keys";
+    ViewData["Tab"] = "tokens";
+}
+@functions {
+    static string BadgeClass(CredentialStatus status) => status switch
+    {
+        CredentialStatus.Active => "badge-ok",
+        CredentialStatus.ExpiringSoon => "badge-warn",
+        CredentialStatus.Expired => "badge-bad",
+        CredentialStatus.Blocked => "badge-bad",
+        _ => "badge-muted"
+    };
+    static string BadgeText(CredentialStatus status) => status switch
+    {
+        CredentialStatus.Active => "Active",
+        CredentialStatus.ExpiringSoon => "Expiring soon",
+        CredentialStatus.Expired => "Expired",
+        CredentialStatus.Blocked => "Blocked",
+        _ => "No expiry data"
+    };
+    static string D(DateTimeOffset? date) =>
+        date is { } d ? d.ToLocalTime().ToString("yyyy-MM-dd") : "-";
+}
+
+<h1>Tokens &amp; Keys</h1>
+<p class="page-sub">Status of user API tokens and admin API keys across the organization (Atlassian API Access API).</p>
+
+@if (Model.NotConfigured)
+{
+    <div class="alert alert-warn">
+        The org API key isn't configured. Set <code>Atlassian:OrgApiKey</code> and <code>Atlassian:OrgId</code>
+        in <code>appsettings.Production.json</code>, then restart the service. Keys are created in
+        admin.atlassian.com &rarr; Settings &rarr; API keys.
+    </div>
+}
+else if (Model.ErrorMessage is not null)
+{
+    <div class="alert alert-error">Couldn't load data from Atlassian: @Model.ErrorMessage</div>
+}
+else
+{
+    <div class="tile-row">
+        <div class="tile"><div class="num">@(Model.TokenCountApi?.ToString() ?? Model.Tokens.Count.ToString())</div><div class="lbl">User API tokens</div></div>
+        <div class="tile"><div class="num">@(Model.KeyCountApi?.ToString() ?? Model.Keys.Count.ToString())</div><div class="lbl">Admin API keys</div></div>
+        <div class="tile"><div class="num">@Model.ExpiringSoonCount</div><div class="lbl">Expiring &le; 30 days</div></div>
+        <div class="tile"><div class="num">@Model.ExpiredCount</div><div class="lbl">Expired</div></div>
+    </div>
+
+    <form method="get" class="searchbar">
+        <input type="search" name="q" value="@Model.Q" placeholder="Filter by label, user, or email..." />
+        <button type="submit" class="btn">Filter</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Q))
+        {
+            <a class="btn" href="/Admin/Tokens">Clear</a>
+        }
+    </form>
+
+    <h2>User API tokens</h2>
+    @if (Model.TokensTruncated)
+    {
+        <div class="alert alert-info">Large inventory: showing the first pages only. Use the filter to narrow down.</div>
+    }
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Status</th><th>Label</th><th>User</th><th>Email</th>
+                <th>Created</th><th>Expires</th><th>Last active</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Tokens.Count == 0)
+            {
+                <tr><td colspan="7" class="muted">No user API tokens found.</td></tr>
+            }
+            @foreach (var t in Model.Tokens)
+            {
+                <tr>
+                    <td><span class="badge @BadgeClass(t.Status)">@BadgeText(t.Status)</span></td>
+                    <td>@t.Label</td>
+                    <td>@t.UserName</td>
+                    <td>@t.UserEmail</td>
+                    <td class="numeric">@D(t.CreatedAt)</td>
+                    <td class="numeric">@D(t.ExpiresAt)</td>
+                    <td class="numeric">@D(t.LastActiveAt)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Admin API keys</h2>
+    @if (Model.KeysTruncated)
+    {
+        <div class="alert alert-info">Large inventory: showing the first pages only.</div>
+    }
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Status</th><th>Label</th><th>Created by</th>
+                <th>Created</th><th>Expires</th><th>Last active</th><th>Scopes</th>
+            </tr>
+            </thead>
+            <tbody>
+            @if (Model.Keys.Count == 0)
+            {
+                <tr><td colspan="7" class="muted">No admin API keys found.</td></tr>
+            }
+            @foreach (var k in Model.Keys)
+            {
+                <tr>
+                    <td><span class="badge @BadgeClass(k.Status)">@BadgeText(k.Status)</span></td>
+                    <td>@k.Label</td>
+                    <td>@k.CreatedBy</td>
+                    <td class="numeric">@D(k.CreatedAt)</td>
+                    <td class="numeric">@D(k.ExpiresAt)</td>
+                    <td class="numeric">@D(k.LastActiveAt)</td>
+                    <td>
+                        @if (k.Scopes.Count == 0)
+                        {
+                            <span class="muted">-</span>
+                        }
+                        else
+                        {
+                            <span class="muted">@string.Join(", ", k.Scopes.Take(4))@(k.Scopes.Count > 4 ? $" +{k.Scopes.Count - 4} more" : "")</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
