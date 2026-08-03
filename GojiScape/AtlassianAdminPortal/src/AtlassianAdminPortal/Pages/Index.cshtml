@@ -1,0 +1,105 @@
+@page
+@model IndexModel
+@inject PortalRuntimeInfo Runtime
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Tab"] = "home";
+}
+
+<h1>Welcome, @Model.UserName</h1>
+<p class="page-sub">
+    Signed in with your Atlassian account on
+    <a href="@Model.SiteUrl" target="_blank" rel="noopener">@(Model.SiteName.Length > 0 ? Model.SiteName : Model.SiteUrl)</a>.
+    Your portal access is inherited from your Atlassian groups.
+</p>
+
+<div class="card-grid">
+    <div class="card">
+        <h2>Your access</h2>
+        <dl class="kv">
+            <dt>Portal roles</dt>
+            <dd>
+                @if (Model.Roles.Count == 0)
+                {
+                    <span class="badge badge-muted">none</span>
+                }
+                @foreach (var role in Model.Roles)
+                {
+                    <span class="badge @(role == PortalRoles.Admin ? "badge-admin" : "badge-ok")">@role</span>
+                }
+            </dd>
+            <dt>Email</dt>
+            <dd>@Model.Email</dd>
+            @if (Model.SessionTokenExpires is { } exp)
+            {
+                <dt>Atlassian session token</dt>
+                <dd class="muted">auto-renews; current one expires @exp.ToLocalTime().ToString("HH:mm")</dd>
+            }
+        </dl>
+    </div>
+
+    <div class="card">
+        <h2>Your Atlassian groups (@Model.Groups.Count)</h2>
+        @if (Model.Groups.Count == 0)
+        {
+            <p class="muted">No groups found on the site.</p>
+        }
+        else
+        {
+            <div class="grouplist">
+                @foreach (var group in Model.Groups)
+                {
+                    <span class="badge badge-muted">@group</span>
+                }
+            </div>
+        }
+        <p class="meta">Group changes in Atlassian are picked up automatically about once an hour, or at next sign-in.</p>
+    </div>
+
+    @if (User.IsInRole(PortalRoles.Requester))
+    {
+        <div class="card">
+            <h2>Raise a request</h2>
+            <p>Submit a Jira request without leaving the portal - @Model.RequestTypeCount request type(s) configured.</p>
+            <a class="btn btn-primary" href="/Requests">Open request portal</a>
+        </div>
+    }
+
+    @if (User.IsInRole(PortalRoles.Admin) && Runtime.DemoMode)
+    {
+        <div class="card">
+            <h2>Admin status</h2>
+            <p>
+                <span class="badge badge-admin">Demo mode</span>
+                All admin tabs are populated with sample data - explore Tokens &amp; Keys, Admins,
+                and Sandboxes to see the layouts, then wire up real credentials when ready.
+            </p>
+            <p class="meta">Sign-in is simulated as "Demo Admin" with the org-admins group.</p>
+        </div>
+    }
+    else if (User.IsInRole(PortalRoles.Admin))
+    {
+        <div class="card">
+            <h2>Admin status</h2>
+            <dl class="kv">
+                <dt>Org API key</dt>
+                <dd>
+                    @if (Model.OrgKeyConfigured)
+                    { <span class="badge badge-ok">configured</span> }
+                    else
+                    { <span class="badge badge-bad">missing</span> <span class="muted">- Tokens &amp; Admins tabs need it</span> }
+                </dd>
+                <dt>Directory ID</dt>
+                <dd>
+                    @if (Model.DirectoryConfigured)
+                    { <span class="badge badge-ok">configured</span> }
+                    else
+                    { <span class="badge badge-warn">missing</span> <span class="muted">- needed for the Admins tab</span> }
+                </dd>
+                <dt>Sandboxes tracked</dt>
+                <dd>@Model.SandboxCount</dd>
+            </dl>
+            <p class="meta">Use <a href="/Admin/Diagnostics">Diagnostics</a> to live-test every integration.</p>
+        </div>
+    }
+</div>

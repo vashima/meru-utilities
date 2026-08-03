@@ -1,0 +1,32 @@
+@page
+@model AtlassianAdminPortal.Pages.Requests.IndexModel
+@{
+    ViewData["Title"] = "Requests";
+    ViewData["Tab"] = "requests";
+}
+
+<h1>Request portal</h1>
+<p class="page-sub">
+    Raise a Jira request without opening Jira. Issues are created as <em>you</em>, in the right
+    project, with the right labels. (Jira tickets only - this portal does not touch JSM.)
+</p>
+
+@if (Model.RequestTypes.Count == 0)
+{
+    <div class="alert alert-warn">
+        No request types are configured yet. An admin can add them under <code>"RequestTypes"</code>
+        in <code>appsettings.Production.json</code> - each entry becomes a card here.
+    </div>
+}
+
+<div class="card-grid">
+    @foreach (var type in Model.RequestTypes)
+    {
+        <div class="card">
+            <h2>@type.Name</h2>
+            <p>@type.Description</p>
+            <p class="meta">Creates a @type.IssueTypeName in project @type.ProjectKey</p>
+            <a class="btn btn-primary" asp-page="/Requests/New" asp-route-type="@type.Key">Start request</a>
+        </div>
+    }
+</div>

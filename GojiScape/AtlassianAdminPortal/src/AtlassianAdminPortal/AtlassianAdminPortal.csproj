@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AtlassianAdminPortal</RootNamespace>
+    <AssemblyName>AtlassianAdminPortal</AssemblyName>
+    <!-- Produce a predictable, service-friendly output -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      The ONLY package dependency. Official Microsoft package that lets the app
+      run as a proper Windows Service (SCM start/stop signals + Event Log logging).
+      If your NuGet feed pins different versions, any 10.0.x works.
+      If you must target .NET 8/9 instead, change TargetFramework above and this
+      version to 8.0.x / 9.0.x accordingly - no code changes required.
+    -->
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

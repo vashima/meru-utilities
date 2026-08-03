@@ -1,0 +1,70 @@
+@page
+@model AtlassianAdminPortal.Pages.Requests.NewModel
+@{
+    ViewData["Title"] = Model.RequestType?.Name ?? "New request";
+    ViewData["Tab"] = "requests";
+}
+
+@if (Model.RequestType is null)
+{
+    <div class="alert alert-error">Unknown request type.</div>
+}
+else
+{
+    <h1>@Model.RequestType.Name</h1>
+    <p class="page-sub">
+        @Model.RequestType.Description
+        <span class="muted">- creates a @Model.RequestType.IssueTypeName in @Model.RequestType.ProjectKey, reported by you.</span>
+    </p>
+
+    @if (Model.CreatedIssueKey is not null)
+    {
+        <div class="alert alert-ok">
+            <strong>Request submitted.</strong> Your ticket is
+            @if (Model.CreatedIssueUrl is not null)
+            {
+                <a href="@Model.CreatedIssueUrl" target="_blank" rel="noopener"><strong>@Model.CreatedIssueKey</strong></a>
+            }
+            else
+            {
+                <strong>@Model.CreatedIssueKey</strong>
+            }
+            - you'll get Jira notifications as it progresses.
+        </div>
+        <p>
+            <a class="btn btn-primary" asp-page="/Requests/New" asp-route-type="@Model.RequestType.Key">Raise another</a>
+            <a class="btn" asp-page="/Requests/Index">Back to request portal</a>
+        </p>
+    }
+    else
+    {
+        @if (Model.SubmitError is not null)
+        {
+            <div class="alert alert-error">Couldn't create the ticket: @Model.SubmitError</div>
+        }
+
+        <form method="post" class="form card">
+            <input type="hidden" asp-for="Type" />
+            <div class="form-row">
+                <label asp-for="Summary">Summary</label>
+                <input type="text" asp-for="Summary" placeholder="One line describing what you need" />
+                <span asp-validation-for="Summary" class="field-error"></span>
+            </div>
+            <div class="form-row">
+                <label asp-for="Description">Details</label>
+                <textarea asp-for="Description"
+                          placeholder="What do you need, by when, and any context that helps."></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+            @if (Model.RequestType.AllowUserLabels)
+            {
+                <div class="form-row">
+                    <label asp-for="LabelsCsv">Labels (optional)</label>
+                    <input type="text" asp-for="LabelsCsv" placeholder="comma,separated,labels" />
+                    <div class="hint">Spaces become dashes; standard labels for this form are added automatically.</div>
+                </div>
+            }
+            <button type="submit" class="btn btn-primary">Submit request</button>
+        </form>
+    }
+}

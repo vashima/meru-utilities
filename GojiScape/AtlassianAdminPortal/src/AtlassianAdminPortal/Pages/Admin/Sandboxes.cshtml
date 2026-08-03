@@ -1,0 +1,86 @@
+@page
+@model AtlassianAdminPortal.Pages.Admin.SandboxesModel
+@{
+    ViewData["Title"] = "Sandboxes";
+    ViewData["Tab"] = "sandboxes";
+}
+
+<h1>Sandboxes</h1>
+<p class="page-sub">Initiate and track sandbox refreshes with a full audit trail.</p>
+
+@if (TempData["Flash"] is string flash)
+{
+    var kind = TempData["FlashKind"] as string ?? "ok";
+    <div class="alert @(kind == "ok" ? "alert-ok" : kind == "warn" ? "alert-warn" : "alert-error")">@flash</div>
+}
+
+<div class="alert alert-info">
+    Atlassian currently exposes <strong>no public REST API</strong> for executing a sandbox refresh
+    (verified against the Cloud Admin changelog, July 2026), so the final click happens in
+    admin.atlassian.com. The portal records who initiated each refresh, optionally raises a tracking
+    Jira issue, and takes you straight there:
+    <a href="@Model.SandboxAdminUrl" target="_blank" rel="noopener"><strong>Open sandbox admin &rarr;</strong></a>
+</div>
+
+@if (Model.Sandboxes.Count == 0)
+{
+    <div class="card">
+        <p class="muted mt-0">
+            No sandboxes configured yet. Add them under <code>"Sandboxes"</code> in
+            <code>appsettings.Production.json</code>, e.g. name + sandbox URL + optional tracking project key.
+        </p>
+    </div>
+}
+
+<div class="card-grid">
+    @foreach (var sandbox in Model.Sandboxes)
+    {
+        <div class="card">
+            <h2>@sandbox.Name</h2>
+            <p class="meta"><a href="@sandbox.Url" target="_blank" rel="noopener">@sandbox.Url</a></p>
+            <form method="post" asp-page-handler="Initiate">
+                <input type="hidden" name="sandboxName" value="@sandbox.Name" />
+                <div class="form-row">
+                    <label for="note-@sandbox.Name.GetHashCode()">Reason / note (kept in the audit log)</label>
+                    <input type="text" id="note-@sandbox.Name.GetHashCode()" name="note"
+                           placeholder="e.g. refresh before UAT round 3" />
+                </div>
+                @if (!string.IsNullOrWhiteSpace(sandbox.TrackingProjectKey))
+                {
+                    <div class="form-row">
+                        <label style="display:flex;align-items:center;gap:6px;font-weight:400;">
+                            <input type="checkbox" name="createTicket" value="true" checked style="width:auto;" />
+                            Create tracking issue in @sandbox.TrackingProjectKey
+                        </label>
+                    </div>
+                }
+                <button type="submit" class="btn btn-primary">Initiate refresh</button>
+            </form>
+        </div>
+    }
+</div>
+
+<h2>Recent refresh activity</h2>
+<div class="table-wrap">
+    <table>
+        <thead>
+        <tr><th>When (local)</th><th>Sandbox</th><th>Initiated by</th><th>Note</th><th>Tracking issue</th></tr>
+        </thead>
+        <tbody>
+        @if (Model.RecentActivity.Count == 0)
+        {
+            <tr><td colspan="5" class="muted">No refreshes initiated yet.</td></tr>
+        }
+        @foreach (var entry in Model.RecentActivity)
+        {
+            <tr>
+                <td class="numeric">@entry.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                <td>@entry.Sandbox</td>
+                <td>@entry.User <span class="muted">@entry.Email</span></td>
+                <td>@(entry.Note ?? "-")</td>
+                <td>@(entry.IssueKey ?? "-")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

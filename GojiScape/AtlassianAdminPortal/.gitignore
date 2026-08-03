@@ -1,0 +1,9 @@
+bin/
+obj/
+publish/
+*.user
+.vs/
+.vscode/
+App_Data/
+appsettings.Production.json
+*.pfx
